@@ -15,17 +15,22 @@ Kiem (moi muc DAT moi cho phep day; 1 muc TRUOT = CHAN day):
   0. Build: npm run build exit 0 (build tang dan, KHONG rm -rf _site; khi co
      --domain/SITE_LANG thi truyen SITE_LANG vao build va xoa tay thu muc cu
      cua ngon ngu kia trong _site truoc khi build — build tang dan khong tu
-     xoa file cu).
-  1. So truyen: so truyen da build phai bang so file .md nguon (tu dem tu
-     repo); file .md nguon khop so truyen da build (truyen nhap/hen gio chua
-     len se bi neu ten); moi URL truyen co trong sitemap. (Phuong an A) Ngon
-     ngu kia KHONG build: phai co 0 truyen
-     da build nhung file .md nguon van phai con (chung minh khong xoa khoi repo).
+     xoa file cu). (Dot 2) Sau build, quet sach _site/<lang>/<slug>/ cua bai
+     nhap/hen gio chua len (build tang dan khong tu xoa file cu).
+  1. So truyen: so truyen (SERIES rieng biet, dem theo slug — 1 truyen
+     nhieu phan co N file nhung chi tinh 1 truyen) da build phai bang so
+     SERIES DANG (tu dem tu .md nguon: khong draft + da toi gio dang —
+     publishAt gio VN, hoac date neu khong co publishAt); bai nhap/hen gio
+     chua len KHONG tinh vao so ky vong; moi URL truyen co trong sitemap.
+     (Phuong an A) Ngon ngu kia KHONG build: phai co 0 truyen da build
+     nhung file .md nguon van phai con (chung minh khong xoa khoi repo).
+     So trang phan da build (phan 1 + phan 2..N) phai bang so file .md live.
   2. Sitemap (Phuong an A): XML hop le; KHI CO --domain (hoac SITE_LANG):
-     chi URL cua domain do — sunbow = truyen DE + 10 (trang chu DE +
-     dashboard + 4 phap ly DE + 4 chuyen muc DE), plasma = truyen PL + 8
-     (trang chu PL + 3 phap ly PL + 4 chuyen muc PL); URL domain kia = truot.
-     KHI KHONG CO --domain: ban gop cu (tong = DE + PL + 18).
+     chi URL cua domain do — sunbow = URL truyen DE (ke ca phan 2..N) + 10
+     (trang chu DE + dashboard + 4 phap ly DE + 4 chuyen muc DE), plasma =
+     URL truyen PL (ke ca phan 2..N) + 8 (trang chu PL + 3 phap ly PL + 4
+     chuyen muc PL); URL domain kia = truot. KHI KHONG CO --domain: ban gop
+     cu (tong = DE + PL + 18).
   3. robots.txt: Allow /; chi Disallow /admin/; KHI CO --domain: dung 1 dong
      Sitemap cua domain do; KHI KHONG CO --domain: dung 2 dong theo thu tu
      [sunbow, plasma]; khong chan bot quang cao/Googlebot.
@@ -88,22 +93,39 @@ Kiem (moi muc DAT moi cho phep day; 1 muc TRUOT = CHAN day):
      (chap nhan ca src/media/ va /media/), permalink neu co phai dung
      /<lang>/<slug>/ hoac mau /<lang>/{{ slug }}/ (thieu thi OK — build tinh
      tu slug), layout dung, tags neu co phai la list (thieu thi OK — build
-     chiu duoc).
+     chiu duoc). (Dot 2) publishAt neu co phai dung dang "YYYY-MM-DD HH:mm"
+     (gio Viet Nam) hoac ISO; category phai thuoc bo 4 chuyen muc cua ngon
+     ngu do (categories.json); draft neu co phai la true/false.
  15. The chia se OG (Dot 1, Ruler 10:00 28/11): moi trang truyen co du the
      og (article/title/description/url/image/site_name/locale/published_time
      + twitter:card) + anh og ton tai trong _site, la JPEG dung 1200x630,
      <= 300 KB; trang chu co og co ban (website + anh mac dinh dung 1200x630);
      anh mac dinh moi ngon ngu ton tai dung 1200x630, <= 300 KB.
+     (Dot 2, muc 6) settings.json phai co du 4 khoa mau SEO
+     (seo_title_template_de/pl, seo_description_template_de/pl), khong rong;
+     mau title phai chua {{title}}.
  16. GoatCounter (Ruler 22:35 29/11): moi HTML dung base.njk co dung 1 dong
      script GoatCounter (data-goatcounter="https://<sunbow|plasma>.goatcounter.com/count"
      async src="https://gc.zgo.at/count.js", dung domain theo ngon ngu);
      admin + trang chuyen huong = 0; may chu ngoai duy nhat (ngoai AdSense)
      la gc.zgo.at — moi <script src="http..."> tuyet doi tren trang cong khai
      chi duoc tro toi pagead2.googlesyndication.com hoac gc.zgo.at.
+ 17. Truyen nhieu phan (Ruler 12:32 + 12:40 30/11): chi bai co truong part.
+     series == slug; parts_total giong nhau moi phan, 6-9 phan, du so phan
+     1..N (thieu/trung/lac = truot); series dang nua (co phan nhap/hen gio
+     chua len) thi truot — chi day khi ca truyen da xong; than moi phan
+     5.000-6.000 ky tu (tru front matter, dong hu cau, '*', xuong dong —
+     giong script dem cua Q-17), tong 30.000-50.000; khong doan nao qua 400
+     ky tu; description rieng tung phan (khac nhau); tieu de (H1 + <title>)
+     co "Teil/Część X/N"; nut truoc/tiep dung (tru phan dau/cuoi), danh sach
+     du N phan (phan hien tai to dam); canonical tu tro; moi phan trong
+     sitemap; og:image co mat. Moc '?' cuoi phan chi bao (Q phan xet),
+     khong truot.
 
 Exit 0 = DAT het (cho phep day). Exit 1 = co muc truot (CHAN day).
 """
 import argparse
+import json
 import os
 import re
 import shutil
@@ -111,6 +133,7 @@ import subprocess
 import sys
 import unicodedata
 import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
 from pathlib import Path
 
 EMAIL = "nguyentrungduc01092000@gmail.com"
@@ -185,6 +208,49 @@ def _jpeg_size(f):
     return None
 
 
+# --- Gio dang (Dot 2, muc 4/7): giong het logic trong scripts/publish-time.js ---
+# publishAt = chuoi "YYYY-MM-DD HH:mm" (gio Viet Nam, UTC+7); neu khong co
+# publishAt thi dung date (ngay dang, 00:00 UTC). Bai chi live khi toi gio
+# dang va draft khong phai true. Bai khong co gio dang hop le = khong live.
+PUBLISH_AT_RE = re.compile(
+    r"^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$")
+VN_OFFSET_S = 7 * 3600
+
+
+def publish_time_epoch(date_v, publish_at_v):
+    """Gio dang (epoch UTC) cua 1 bai. None neu khong co gio dang hop le."""
+    if publish_at_v:
+        m = PUBLISH_AT_RE.match(str(publish_at_v).strip().strip("\"'"))
+        if not m:
+            return None
+        try:
+            dt = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)),
+                          int(m.group(4)), int(m.group(5)),
+                          int(m.group(6) or 0), tzinfo=timezone.utc)
+        except ValueError:
+            return None
+        return dt.timestamp() - VN_OFFSET_S
+    if date_v:
+        dv = str(date_v).strip().strip("\"'")
+        try:
+            dt = datetime.strptime(dv, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        except ValueError:
+            return None
+        return dt.timestamp()
+    return None
+
+
+def post_is_live(get_field, now_epoch):
+    """get_field: ham lay gia tri truong front matter theo ten. True = bai dang."""
+    draft_v = get_field("draft")
+    if draft_v is not None and str(draft_v).strip().strip("\"'").lower() in ("true", "yes"):
+        return False
+    t = publish_time_epoch(get_field("date"), get_field("publishAt"))
+    if t is None:
+        return False
+    return t <= now_epoch
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--site-dir", default=None)
@@ -222,11 +288,24 @@ def main():
     # (neu truyen) CHI DE DOI CHIEU: khac so dem thi in ghi chu, khong truot.
     # (Rieng ngon ngu KHONG build trong che do --domain thi khong doi chieu,
     # vi --expect cua no mang nghia "build 0", khong phai so file nguon.)
+    # (Truyen nhieu phan) So truyen = so SERIES rieng biet (slug khac nhau),
+    # khong phai so file .md: 1 truyen 6 phan co 6 file nhung chi tinh 1 truyen.
     src_count = {}
     for lang in ("de", "pl"):
         posts = src / lang / "posts"
-        src_count[lang] = len(list(posts.glob("*.md"))) if posts.exists() else 0
-    expect = dict(src_count)
+        slugs = set()
+        if posts.exists():
+            for p in posts.glob("*.md"):
+                try:
+                    raw = p.read_text(encoding="utf-8")
+                except Exception:
+                    slugs.add(p.stem)
+                    continue
+                m = re.match(r"^---\n(.*?)\n---", raw, re.S)
+                head = m.group(1) if m else raw
+                sm = re.search(r"(?m)^slug:\s*(.*)$", head)
+                slugs.add((sm.group(1).strip().strip("\"'") if sm else p.stem))
+        src_count[lang] = len(slugs)
     check = {"de": a.expect_de if a.expect_de is not None else a.expect,
              "pl": a.expect_pl if a.expect_pl is not None else a.expect}
     for lang in ("de", "pl"):
@@ -235,6 +314,55 @@ def main():
         if check[lang] is not None and check[lang] != src_count[lang]:
             print(f"   (doi chieu: --expect-{lang}={check[lang]} khac so dem tu "
                   f"nguon={src_count[lang]} — dung so dem tu nguon)")
+
+    # (Dot 2, muc 4/7) Tap bai DANG cua tung ngon ngu: doc front matter .md
+    # nguon — bai live = khong draft + da toi gio dang (publishAt gio VN,
+    # hoac date neu khong co publishAt). Bai nhap/hen gio chua len KHONG
+    # tinh vao so truyen ky vong o muc 1 va bi quet sach khoi _site o muc 0.
+    # So truyen ky vong = so bai LIVE (khong phai tong so file .md).
+    now_epoch = datetime.now(timezone.utc).timestamp()
+
+    def _fm(text, name):
+        m = re.search(rf"(?m)^{re.escape(name)}:\s*(.*)$", text)
+        return m.group(1).strip() if m else None
+
+    def _live_slugs(lang):
+        live, read_errs = set(), {}
+        # (Truyen nhieu phan) live_parts: slug -> tap so phan LIVE;
+        # live_files: so file .md live (moi file = 1 trang phan da build).
+        live_parts, live_files = {}, 0
+        posts = src / lang / "posts"
+        if not posts.exists():
+            return live, read_errs, live_parts, live_files
+        for p in sorted(posts.glob("*.md")):
+            try:
+                raw = p.read_text(encoding="utf-8")
+            except Exception as e:
+                read_errs[p.stem] = f"khong doc duoc: {e}"
+                continue
+            m = re.match(r"^---\n(.*?)\n---", raw, re.S)
+            head = m.group(1) if m else raw
+            slug = (_fm(head, "slug") or p.stem).strip().strip("\"'")
+            if post_is_live(lambda n, h=head: _fm(h, n), now_epoch):
+                live.add(slug)
+                live_files += 1
+                part_v = _fm(head, "part")
+                if part_v is not None:
+                    try:
+                        live_parts.setdefault(slug, set()).add(
+                            int(str(part_v).strip().strip("\"'")))
+                    except ValueError:
+                        pass
+        return live, read_errs, live_parts, live_files
+
+    live_slugs = {}
+    fm_read_errs = {}
+    live_parts = {}
+    live_files = {}
+    for lang in ("de", "pl"):
+        (live_slugs[lang], fm_read_errs[lang], live_parts[lang],
+         live_files[lang]) = _live_slugs(lang)
+    expect = {lang: len(live_slugs[lang]) for lang in ("de", "pl")}
 
     def fail(msg):
         nonlocal ok
@@ -284,10 +412,48 @@ def main():
     if not out.exists():
         print("KET LUAN: TRUOT - CHAN DAY (khong co _site)")
         sys.exit(1)
+    # (Dot 2, muc 4/7) Quet sach trang truyen cu: build tang dan KHONG tu xoa
+    # _site/<lang>/<slug>/ khi bai chuyen ve nhap hoac chua toi gio hen
+    # (posts.11tydata.js chi an permalink, khong xoa file cu) — xoa moi
+    # thu muc truyen khong nam trong tap live (tru trang co dinh).
+    fixed_dirs = {"kategorie", "kategoria", "impressum", "datenschutz",
+                  "kontakt", "ueber-uns", "polityka-prywatnosci", "o-nas"}
+    swept = []
+    for lang in ("de", "pl"):
+        posts_dir = out / lang
+        if not posts_dir.exists():
+            continue
+        for d in sorted(posts_dir.iterdir()):
+            if not d.is_dir() or d.name in fixed_dirs:
+                continue
+            if d.name not in live_slugs[lang]:
+                shutil.rmtree(d)
+                swept.append(f"{lang}/{d.name}")
+    # (Truyen nhieu phan) Quet sach thu muc part cu: _site/<lang>/<slug>/part/<n>/
+    # khong con trong tap phan live (vd giam parts_total) — build tang dan
+    # khong tu xoa file cu.
+    for lang in ("de", "pl"):
+        for slug, parts in live_parts.get(lang, {}).items():
+            part_dir = out / lang / slug / "part"
+            if not part_dir.is_dir():
+                continue
+            for d in sorted(part_dir.iterdir()):
+                if not d.is_dir():
+                    continue
+                try:
+                    n = int(d.name)
+                except ValueError:
+                    continue
+                if n not in parts:
+                    shutil.rmtree(d)
+                    swept.append(f"{lang}/{slug}/part/{n}")
+    if swept:
+        print(f"   (muc 0: da quet sach trang truyen cu/chua len: {', '.join(swept)})")
     htmls = sorted(out.rglob("*.html"))
 
     # ---------- 1. So truyen ----------
     built = {}
+    built_parts = {}
     for lang in ("de", "pl"):
         posts_dir = out / lang
         # trang truyen = _site/<lang>/<slug>/index.html, tru trang chu + chuyen muc + phap ly
@@ -297,24 +463,42 @@ def main():
         pages = [p for p in posts_dir.glob("*/index.html")
                  if p.parent.name not in fixed]
         built[lang] = sorted(p.stem and p.parent.name for p in pages)
+        # (Truyen nhieu phan) Tat ca trang truyen da build, ke ca phan 2..N:
+        # duong dan tuong doi dang "de/<slug>/" hoac "de/<slug>/part/<n>/".
+        urls = []
+        for p in sorted(posts_dir.glob("*/index.html")):
+            if p.parent.name in fixed:
+                continue
+            urls.append(f"{lang}/{p.parent.name}/")
+        for p in sorted(posts_dir.glob("*/part/*/index.html")):
+            urls.append(f"{lang}/{p.parent.parent.parent.name}/part/{p.parent.name}/")
+        built_parts[lang] = sorted(urls)
         src_n = len(list((src / lang / "posts").glob("*.md"))) if (src / lang / "posts").exists() else 0
-        src_slugs = {p.stem for p in (src / lang / "posts").glob("*.md")} if (src / lang / "posts").exists() else set()
-        missing_build = sorted(src_slugs - set(built[lang]))
+        missing_build = sorted(live_slugs[lang] - set(built[lang]))
         if LANG and lang != LANG:
             # (Phuong an A) Ngon ngu kia KHONG build: phai co 0 truyen da build
             # nhung file .md nguon van phai con (chung minh khong xoa khoi repo).
-            if len(built[lang]) != 0 or src_n == 0:
+            if len(built[lang]) != 0 or len(built_parts[lang]) != 0 or src_n == 0:
                 fail(f"{lang}: ban {LANG} khong duoc build truyen {lang} "
-                     f"(da build {len(built[lang])}); .md nguon {src_n} "
-                     f"(phai > 0 — file nguon phai giu trong repo)")
+                     f"(da build {len(built[lang])} truyen / {len(built_parts[lang])} trang phan); "
+                     f".md nguon {src_n} (phai > 0 — file nguon phai giu trong repo)")
             else:
                 print(f"1. So truyen {lang}: DAT (khong build — dung Phuong an A; "
                       f".md nguon van giu {src_n} file trong repo)")
-        elif len(built[lang]) != expect[lang] or src_n != len(built[lang]):
-            fail(f"{lang}: build duoc {len(built[lang])} truyen (can {expect[lang]}); "
-                 f".md nguon {src_n} (khong co trang build: {missing_build or 'khong co'})")
+        elif len(built[lang]) != expect[lang]:
+            fail(f"{lang}: build duoc {len(built[lang])} truyen DANG "
+                 f"(can {expect[lang]}); .md nguon {src_n} "
+                 f"(khong co trang build: {missing_build or 'khong co'})")
+        elif len(built_parts[lang]) != live_files[lang]:
+            # (Truyen nhieu phan) Moi file .md live cho ra dung 1 trang phan.
+            fail(f"{lang}: build duoc {len(built_parts[lang])} trang phan "
+                 f"(can {live_files[lang]} file live)")
         else:
-            print(f"1. So truyen {lang}: DAT ({len(built[lang])} truyen, .md nguon khop)")
+            n_extra_parts = live_files[lang] - expect[lang]
+            n_draft = src_n - live_files[lang]
+            print(f"1. So truyen {lang}: DAT ({len(built[lang])} truyen dang, "
+                  f"{len(built_parts[lang])} trang phan; .md nguon {src_n} trong do "
+                  f"{n_extra_parts} file phan them + {n_draft} nhap/hen gio)")
 
     # ---------- 2. Sitemap ----------
     sp = out / "sitemap.xml"
@@ -330,8 +514,8 @@ def main():
                 loc = u.find("loc")
             if loc is not None and loc.text:
                 locs.append(loc.text.strip())
-        n_de = len(built.get("de", []))
-        n_pl = len(built.get("pl", []))
+        n_de = len(built_parts.get("de", []))
+        n_pl = len(built_parts.get("pl", []))
         # (Phuong an A) Khi co --domain/SITE_LANG, sitemap chi chua URL cua
         # domain do: sunbow = truyen DE + 10, plasma = truyen PL + 8.
         # Khi khong co, ban gop cu: tong = DE + PL + 18.
@@ -357,12 +541,12 @@ def main():
             exp_host = "sunbow.click" if (path.startswith("/de/") or path == "/dashboard/") else "plasma.click"
             if host != exp_host:
                 wrong_lang.append(l)
-        # moi URL truyen phai co trong sitemap
+        # moi URL truyen phai co trong sitemap (ke ca phan 2..N)
         missing_story = []
         for lang, base in (("de", SUN), ("pl", PLA)):
-            for slug in built.get(lang, []):
-                if f"{base}/{lang}/{slug}/" not in locs:
-                    missing_story.append(f"{lang}/{slug}")
+            for rel in built_parts.get(lang, []):
+                if f"{base}/{rel}" not in locs:
+                    missing_story.append(rel)
         if (len(locs) != exp_total or sun != exp_sun or pla != exp_pla
                 or wrong or wrong_lang or missing_story):
             fail(f"sitemap: {len(locs)} loc (can {exp_total}: {exp_sun} sunbow / "
@@ -586,16 +770,16 @@ def main():
         home = out / lang / "index.html"
         if home.exists() and FICTION[lang] not in nfc(home.read_text(encoding="utf-8", errors="ignore")):
             fic_bad.append(f"{lang}/ (trang chu thieu cau hu cau)")
-        for slug in built.get(lang, []):
-            p = out / lang / slug / "index.html"
+        for rel in built_parts.get(lang, []):
+            p = out / rel / "index.html"
             if not p.exists() or FICTION[lang] not in nfc(p.read_text(encoding="utf-8", errors="ignore")):
-                fic_bad.append(f"{lang}/{slug}")
+                fic_bad.append(rel)
     if fic_bad:
         fail(f"cau hu cau thieu o: {fic_bad}")
     else:
         # So trang chu that su da kiem (ban theo domain chi co 1 trang chu).
         n_home = sum(1 for lang in ("de", "pl") if (out / lang / "index.html").exists())
-        print(f"10. Cau hu cau: DAT (du tren {len(built.get('de', [])) + len(built.get('pl', []))} trang truyen + {n_home} trang chu)")
+        print(f"10. Cau hu cau: DAT (du tren {len(built_parts.get('de', [])) + len(built_parts.get('pl', []))} trang truyen + {n_home} trang chu)")
 
     # ---------- 11. Anh bia: moi the co anh tai duoc ----------
     # (Ruler 07:41 ngay 27/11: demo tach anh ra assets lam anh Duc chi thay
@@ -620,8 +804,8 @@ def main():
     list_pages += sorted((out / "de" / "kategorie").glob("*/index.html"))
     list_pages += sorted((out / "pl" / "kategoria").glob("*/index.html"))
     for lang in ("de", "pl"):
-        for slug in built.get(lang, []):
-            list_pages.append(out / lang / slug / "index.html")
+        for rel in built_parts.get(lang, []):
+            list_pages.append(out / rel / "index.html")
     seen = set()
     for pg in list_pages:
         if not pg.exists():
@@ -641,8 +825,8 @@ def main():
         fail("anh bia loi: " + "; ".join(img_bad[:10])
              + (f" (+{len(img_bad) - 10} loi nua)" if len(img_bad) > 10 else ""))
     else:
-        n_story = len(built.get("de", [])) + len(built.get("pl", []))
-        print(f"11. Anh bia: DAT ({n_story} truyen co cover that; {len(seen)} img "
+        n_story = len(built_parts.get("de", [])) + len(built_parts.get("pl", []))
+        print(f"11. Anh bia: DAT ({n_story} trang truyen co cover that; {len(seen)} img "
               f"tren trang chu/danh muc/truyen deu ton tai, >0B)")
 
     # ---------- 12. Admin sach: khong ghi chu noi bo tren live ----------
@@ -786,6 +970,20 @@ def main():
         m = re.search(rf"^{name}:\s*(.+?)\s*$", fm_text, flags=re.M)
         return m.group(1).strip() if m else None
 
+    # (Dot 2, muc 5) Bo 4 chuyen muc cho phep moi ngon ngu, doc tu
+    # categories.json — cung bo voi collection Chuyen muc cua CMS.
+    cats_allowed = {"de": set(), "pl": set()}
+    try:
+        _cats = json.loads((src / "_data" / "categories.json").read_text(encoding="utf-8"))
+        for _c in _cats:
+            if isinstance(_c, dict):
+                if _c.get("de"):
+                    cats_allowed["de"].add(str(_c["de"]))
+                if _c.get("pl"):
+                    cats_allowed["pl"].add(str(_c["pl"]))
+    except Exception as e:
+        print(f"   (muc 14: khong doc duoc categories.json ({e}) — bo qua kiem category)")
+
     for lang in ("de", "pl"):
         for md in sorted((src / lang / "posts").glob("*.md")):
             text = md.read_text(encoding="utf-8", errors="ignore")
@@ -818,14 +1016,40 @@ def main():
             perm_v = _fm_field(fm, "permalink")
             if perm_v is not None and slug_c is not None:
                 pv = perm_v.strip("\"'")
-                ok_perm = ("/" + lang + "/" + slug_c + "/",
-                           "/" + lang + "/{{ slug }}/")
+                ok_perm = ["/" + lang + "/" + slug_c + "/",
+                           "/" + lang + "/{{ slug }}/"]
+                # (Truyen nhieu phan) phan 2..N co the ghi permalink /part/N/.
+                part_v = _fm_field(fm, "part")
+                if part_v is not None:
+                    try:
+                        ok_perm.append("/" + lang + "/" + slug_c + "/part/"
+                                      + str(int(str(part_v).strip().strip("\"'"))) + "/")
+                    except ValueError:
+                        pass
                 if pv not in ok_perm:
                     errs.append("permalink sai: " + pv + " (phai /" + lang + "/"
-                                + slug_c + "/ hoac /" + lang + "/{{ slug }}/ hoac khong co)")
+                                + slug_c + "/ hoac /" + lang + "/{{ slug }}/ hoac "
+                                "/part/N/ hoac khong co)")
             layout_v = _fm_field(fm, "layout")
             if layout_v is not None and layout_v.strip("\"'") != "layouts/post.njk":
                 errs.append(f"layout sai: {layout_v}")
+            # (Dot 2, muc 7) publishAt neu co: phai dung dang "YYYY-MM-DD HH:mm"
+            # hoac ISO "YYYY-MM-DDTHH:mm:ss" (gio Viet Nam); sai dang thi build
+            # se coi nhu khong co gio dang hop le -> bai khong len.
+            pub_v = _fm_field(fm, "publishAt")
+            if pub_v is not None:
+                if publish_time_epoch(date_v, pub_v.strip("\"'")) is None:
+                    errs.append(f"publishAt sai dang (phai YYYY-MM-DD HH:mm, gio VN): {pub_v}")
+            # (Dot 2, muc 5) category phai thuoc bo 4 chuyen muc cua ngon ngu do.
+            cat_v = _fm_field(fm, "category")
+            if cat_v is None:
+                errs.append("thieu category")
+            elif cats_allowed[lang] and cat_v.strip("\"'") not in cats_allowed[lang]:
+                errs.append(f"category khong thuoc bo chuyen muc {lang}: {cat_v}")
+            # (Dot 2, muc 4) draft neu co phai la boolean true/false.
+            draft_v = _fm_field(fm, "draft")
+            if draft_v is not None and draft_v.strip("\"'").lower() not in ("true", "false"):
+                errs.append(f"draft phai la true/false: {draft_v}")
             tags_m = re.search(r"^tags:\s*(.*)$", fm, flags=re.M)
             if tags_m is not None:
                 tv = tags_m.group(1).strip()
@@ -844,7 +1068,8 @@ def main():
         n_posts = sum(1 for lang in ("de", "pl")
                       for _ in (src / lang / "posts").glob("*.md"))
         print(f"14. Front matter: DAT ({n_posts} bai: date chi ngay, slug hop le, "
-              "cover tro file that, permalink dung/thieu, layout dung, tags list/thieu)")
+              "cover tro file that, permalink dung/thieu, layout dung, tags list/thieu, "
+              "publishAt dung dang, category thuoc bo chuyen muc, draft boolean)")
 
     # ---------- 15. The chia se OG (Dot 1, Ruler 10:00 28/11) ----------
     # Moi trang truyen: du the og + anh og ton tai trong _site, la JPEG dung
@@ -895,11 +1120,10 @@ def main():
             og_bad.append(f"default-{lang}.jpg sai kich thuoc ({size[0]}x{size[1]})")
         if d.stat().st_size > 300 * 1024:
             og_bad.append(f"default-{lang}.jpg vuot 300 KB ({d.stat().st_size // 1024} KB)")
-    # Trang truyen: du the og + anh dung 1200x630.
+    # Trang truyen: du the og + anh dung 1200x630 (ke ca phan 2..N).
     for lang in ("de", "pl"):
-        for slug in built.get(lang, []):
-            p = out / lang / slug / "index.html"
-            rel = f"{lang}/{slug}"
+        for rel in built_parts.get(lang, []):
+            p = out / rel / "index.html"
             if not p.exists():
                 og_bad.append(f"{rel}: thieu trang")
                 continue
@@ -916,7 +1140,7 @@ def main():
             if meta.get("twitter:card") != "summary_large_image":
                 og_bad.append(f"{rel}: twitter:card sai ({meta.get('twitter:card')})")
             dom = SUN if lang == "de" else PLA
-            if meta.get("og:url") != f"{dom}/{lang}/{slug}/":
+            if meta.get("og:url") != f"{dom}/{rel}":
                 og_bad.append(f"{rel}: og:url sai ({meta.get('og:url')})")
             if "og:image" in meta:
                 err = _og_img_ok(meta["og:image"], rel)
@@ -937,13 +1161,30 @@ def main():
             err = _og_img_ok(meta["og:image"], f"{lang}/ (trang chu)")
             if err:
                 og_bad.append(err)
+    # (Dot 2, muc 6) Mau SEO mac dinh trong settings.json: du 4 khoa, khong
+    # rong; mau title phai chua {{title}} (neu khong, tieu de bai se mat ten).
+    try:
+        _st = json.loads((src / "_data" / "settings.json").read_text(encoding="utf-8"))
+    except Exception as e:
+        _st = None
+        og_bad.append(f"khong doc duoc settings.json: {e}")
+    if _st is not None:
+        for _k in ("seo_title_template_de", "seo_title_template_pl",
+                   "seo_description_template_de", "seo_description_template_pl"):
+            _v = _st.get(_k)
+            if not _v or not str(_v).strip():
+                og_bad.append(f"settings.json thieu/khong co gia tri: {_k}")
+        for _k in ("seo_title_template_de", "seo_title_template_pl"):
+            _v = str(_st.get(_k) or "")
+            if "{{title}}" not in _v:
+                og_bad.append(f"{_k} khong chua {{{{title}}}}: {_v}")
     if og_bad:
         fail(f"the chia se OG ({len(og_bad)} loi): " + "; ".join(og_bad[:8])
              + (f" (+{len(og_bad) - 8} loi nua)" if len(og_bad) > 8 else ""))
     else:
-        n_story = len(built.get("de", [])) + len(built.get("pl", []))
+        n_story = len(built_parts.get("de", [])) + len(built_parts.get("pl", []))
         print(f"15. The chia se OG: DAT ({n_story} trang truyen co og article + anh 1200x630; "
-              "trang chu co og co ban)")
+              "trang chu co og co ban; settings.json du 4 mau SEO)")
 
     # ---------- 16. GoatCounter (Ruler 22:35 29/11) ----------
     # Moi HTML dung base.njk co dung 1 dong GoatCounter (script
@@ -979,6 +1220,195 @@ def main():
         fail(f"GoatCounter: trang sai so dong: {gc_bad}; script may chu ngoai khac: {host_bad}")
     else:
         print("16. GoatCounter: DAT (moi HTML dung base.njk dung 1 dong, dung domain; admin + chuyen huong 0; chi gc.zgo.at la may chu ngoai moi)")
+
+    # ---------- 17. Truyen nhieu phan (Ruler 12:32 + 12:40 30/11) ----------
+    # Chi bai co truong part. Quy uoc dem giong script dem cua Q-17
+    # (kiem-truyen-nhieu-phan.py): than = noi dung sau front matter, BO dong
+    # hu cau (cau FICTION cua ngon ngu do) + dau '*', strip; so ky tu = tru
+    # xuong dong; doan = khoi tach bang dong trong, do dai tinh sau khi doi
+    # xuong dong trong doan thanh khoang trang.
+    def _part_stats(body, lang):
+        b = body
+        fic = FICTION.get(lang, "")
+        if fic:
+            b = b.replace(fic, "")
+        b = b.replace("*", "").strip()
+        chars_no_nl = len(b.replace("\n", ""))
+        paras = [p for p in b.split("\n\n") if p.strip()]
+        longest = max((len(p.replace("\n", " ")) for p in paras), default=0)
+        over400 = sum(1 for p in paras if len(p.replace("\n", " ")) > 400)
+        last = paras[-1].replace("\n", " ").strip() if paras else ""
+        return chars_no_nl, len(paras), longest, over400, last.endswith("?")
+
+    def _part_url(lang, slug, n):
+        return f"/{lang}/{slug}/" if n == 1 else f"/{lang}/{slug}/part/{n}/"
+
+    def _part_path(lang, slug, n):
+        if n == 1:
+            return out / lang / slug / "index.html"
+        return out / lang / slug / "part" / str(n) / "index.html"
+
+    mp_bad = []
+    mp_info = []
+    n_mp_series = 0
+    # Gom cac file phan theo (lang, series) tu front matter nguon.
+    series_files = {}
+    for lang in ("de", "pl"):
+        for md in sorted((src / lang / "posts").glob("*.md")):
+            text = md.read_text(encoding="utf-8", errors="ignore")
+            m = re.match(r"^---\s*\n(.*?)\n---\s*\n(.*)$", text, flags=re.S)
+            if not m:
+                continue
+            fm, body = m.group(1), m.group(2)
+            part_v = _fm_field(fm, "part")
+            if part_v is None:
+                continue
+            series = (_fm_field(fm, "series") or "").strip().strip("\"'")
+            slug = (_fm_field(fm, "slug") or "").strip().strip("\"'")
+            try:
+                part_no = int(str(part_v).strip().strip("\"'"))
+            except ValueError:
+                mp_bad.append(f"{lang}/{md.stem}: part khong phai so nguyen: {part_v}")
+                continue
+            total_v = _fm_field(fm, "parts_total")
+            try:
+                total_no = (int(str(total_v).strip().strip("\"'"))
+                            if total_v is not None else None)
+            except ValueError:
+                total_no = None
+            live_here = post_is_live(lambda n, h=fm: _fm_field(h, n), now_epoch)
+            series_files.setdefault((lang, series or slug or md.stem), []).append({
+                "part": part_no, "file": md, "fm": fm, "body": body,
+                "series": series, "slug": slug, "total": total_no,
+                "desc": ((_fm_field(fm, "description") or "").strip().strip("\"'")),
+                "category": ((_fm_field(fm, "category") or "").strip().strip("\"'")),
+                "cover": ((_fm_field(fm, "cover") or "").strip().strip("\"'")),
+                "live": live_here,
+            })
+    sm_text = sp.read_text(encoding="utf-8", errors="ignore") if sp.exists() else ""
+    for (lang, key), files in sorted(series_files.items()):
+        if LANG is not None and lang != LANG:
+            continue  # (Phuong an A) ngon ngu kia khong build — khong co trang de kiem
+        label = "Teil" if lang == "de" else "Część"
+        dom = SUN if lang == "de" else PLA
+        n_live = sum(1 for f in files if f["live"])
+        if n_live == 0:
+            continue  # ca series chua len (toan nhap/hen gio) — khong kiem
+        n_mp_series += 1
+        tag = f"{lang}/{key}"
+        # (a) series == slug, khong rong.
+        for f in files:
+            if not f["series"]:
+                mp_bad.append(f"{tag}: file {f['file'].stem} thieu series")
+            elif f["series"] != f["slug"]:
+                mp_bad.append(f"{tag}: series ({f['series']}) != slug ({f['slug']})")
+        # (b) parts_total: co mat, 6-9, giong nhau moi phan.
+        totals = {f["total"] for f in files}
+        if len(totals) != 1 or list(totals)[0] is None:
+            mp_bad.append(f"{tag}: parts_total thieu/khong giong nhau: {sorted(totals, key=str)}")
+            continue
+        total = list(totals)[0]
+        if not 6 <= total <= 9:
+            mp_bad.append(f"{tag}: parts_total={total} (phai 6-9)")
+        # (c) Du so phan 1..N, khong trung/lac.
+        nums = sorted(f["part"] for f in files)
+        if nums != list(range(1, total + 1)):
+            mp_bad.append(f"{tag}: so phan {nums} (can 1..{total})")
+            continue
+        # (d) Chi day khi CA truyen da xong: moi phan deu live.
+        if n_live != len(files):
+            mp_bad.append(f"{tag}: series dang nua — moi {n_live}/{len(files)} phan live "
+                          f"(giu draft=true cho ca truyen toi khi du {total} phan)")
+            continue
+        # (e) Cung category + cung cover moi phan.
+        if len({f["category"] for f in files}) != 1:
+            mp_bad.append(f"{tag}: category khong giong nhau moi phan: "
+                          f"{sorted({f['category'] for f in files})}")
+        if len({f["cover"] for f in files}) != 1:
+            mp_bad.append(f"{tag}: cover khong giong nhau moi phan")
+        # (f) Ky tu + doan + description.
+        descs = []
+        total_chars = 0
+        for f in files:
+            chars, _n_para, longest, over400, hook = _part_stats(f["body"], lang)
+            total_chars += chars
+            if not 5000 <= chars <= 6000:
+                mp_bad.append(f"{tag} phan {f['part']}: {chars} ky tu (phai 5.000-6.000)")
+            if over400:
+                mp_bad.append(f"{tag} phan {f['part']}: {over400} doan qua 400 ky tu "
+                              f"(dai nhat {longest})")
+            if not f["desc"]:
+                mp_bad.append(f"{tag} phan {f['part']}: thieu description")
+            descs.append(f["desc"])
+            if not hook and f["part"] < total:
+                mp_info.append(f"{tag} phan {f['part']}: doan cuoi khong ket bang '?' (moc)")
+        if len(set(descs)) != len(descs):
+            mp_bad.append(f"{tag}: description trung nhau giua cac phan")
+        if not 30000 <= total_chars <= 50000:
+            mp_bad.append(f"{tag}: tong {total_chars} ky tu (phai 30.000-50.000)")
+        # (g) HTML da build tung phan: tieu de, nut truoc/tiep, danh sach,
+        # canonical, description, og, sitemap.
+        for f in files:
+            n = f["part"]
+            rel = _part_url(lang, f["slug"], n)[1:]
+            p = _part_path(lang, f["slug"], n)
+            want_url = f"{dom}{_part_url(lang, f['slug'], n)}"
+            if not p.exists():
+                mp_bad.append(f"{rel}: thieu trang build")
+                continue
+            t = nfc(p.read_text(encoding="utf-8", errors="ignore"))
+            h1 = re.search(r"<h1>(.*?)</h1>", t, flags=re.S)
+            h1_text = re.sub(r"<[^>]+>", "", h1.group(1)).strip() if h1 else ""
+            if f"{label} {n}/{total}" not in h1_text:
+                mp_bad.append(f"{rel}: H1 thieu '{label} {n}/{total}' ({h1_text[:60]})")
+            title_m = re.search(r"<title>(.*?)</title>", t, flags=re.S)
+            if not title_m or f"{label} {n}/{total}" not in title_m.group(1):
+                mp_bad.append(f"{rel}: <title> thieu '{label} {n}/{total}'")
+            nav = re.search(r'<nav class="part-nav"[^>]*>(.*?)</nav>', t, flags=re.S)
+            if not nav:
+                mp_bad.append(f"{rel}: thieu khoi part-nav")
+            else:
+                hrefs = re.findall(r'href="([^"]+)"', nav.group(1))
+                want_hrefs = []
+                if n > 1:
+                    want_hrefs.append(_part_url(lang, f["slug"], n - 1))
+                if n < total:
+                    want_hrefs.append(_part_url(lang, f["slug"], n + 1))
+                if sorted(hrefs) != sorted(want_hrefs):
+                    mp_bad.append(f"{rel}: nut truoc/tiep sai ({hrefs} — can {want_hrefs})")
+            lst = re.search(r'<nav class="part-list"[^>]*>(.*?)</nav>', t, flags=re.S)
+            if not lst:
+                mp_bad.append(f"{rel}: thieu khoi part-list")
+            else:
+                lhrefs = re.findall(r'href="([^"]+)"', lst.group(1))
+                want_all = [_part_url(lang, f["slug"], k) for k in range(1, total + 1)]
+                want_links = [u for u in want_all if u != _part_url(lang, f["slug"], n)]
+                if sorted(lhrefs) != sorted(want_links):
+                    mp_bad.append(f"{rel}: danh sach phan thieu/sai link "
+                                  f"({len(lhrefs)} link, can {len(want_links)})")
+                if f'<strong aria-current="page">{label} {n}</strong>' not in lst.group(1):
+                    mp_bad.append(f"{rel}: phan hien tai khong to dam trong danh sach")
+            canon = re.findall(r'<link rel="canonical" href="([^"]+)"', t)
+            if len(canon) != 1 or canon[0] != want_url:
+                mp_bad.append(f"{rel}: canonical sai ({canon} — can {want_url})")
+            dmeta = re.search(r'<meta name="description" content="([^"]*)"', t)
+            if not dmeta or not dmeta.group(1).strip():
+                mp_bad.append(f"{rel}: thieu meta description")
+            meta = _og_meta(t)
+            if meta.get("og:url") != want_url:
+                mp_bad.append(f"{rel}: og:url sai ({meta.get('og:url')})")
+            if "og:image" not in meta:
+                mp_bad.append(f"{rel}: thieu og:image")
+            if f"<loc>{want_url}</loc>" not in sm_text:
+                mp_bad.append(f"{rel}: khong co trong sitemap")
+    if mp_info:
+        print(f"   (moc '?' cuoi phan — chi bao, Q phan xet: {'; '.join(mp_info)})")
+    if mp_bad:
+        fail(f"truyen nhieu phan ({len(mp_bad)} loi): " + "; ".join(mp_bad[:8])
+             + (f" (+{len(mp_bad) - 8} loi nua)" if len(mp_bad) > 8 else ""))
+    else:
+        print(f"17. Truyen nhieu phan: DAT ({n_mp_series} series live da kiem"
+              + ("" if n_mp_series else " — khong co truyen nhieu phan"))
 
     print("KET LUAN:", "DAT - CHO PHEP DAY" if ok else "TRUOT - CHAN DAY")
     sys.exit(0 if ok else 1)
